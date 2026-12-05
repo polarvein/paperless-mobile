@@ -108,3 +108,13 @@ or when you built with `--split-per-abi`
 ```sh
 flutter install --use-application-binary=build/pp/outputs/flutter-apk/<apk_file_name>.apk
 ```
+
+## Optional: Google document scanner (Google Play services)
+
+By default, the app contains no Google Play services code (this is required for F-Droid). Builds intended for the Play Store can additionally include the Google ML Kit document scanner, which is then offered next to the built-in scanner:
+
+```sh
+ORG_GRADLE_PROJECT_paperlessGms=true flutter build appbundle
+```
+
+The Google Play services specific code lives in `android/app/gms.gradle.kts` and `android/app/src/gms/`; it is neither compiled nor packaged without this flag.

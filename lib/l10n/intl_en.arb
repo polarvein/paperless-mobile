@@ -1010,6 +1010,18 @@
   "scanAssistDisabled": "Disabled",
   "scanner": "Scanner",
   "@scanner": {},
+  "googleDocumentScanner": "Google document scanner",
+  "@googleDocumentScanner": {
+    "description": "Tooltip of the scanner page button opening the Google (ML Kit) document scanner."
+  },
+  "builtInDocumentScanner": "Built-in scanner",
+  "@builtInDocumentScanner": {
+    "description": "Tooltip of the scanner page button opening the app's own document scanner."
+  },
+  "googleDocumentScannerUnavailable": "The Google document scanner could not be started. Opening the built-in scanner instead.",
+  "@googleDocumentScannerUnavailable": {
+    "description": "Shown when the Google (ML Kit) document scanner fails to start, before falling back to the built-in scanner."
+  },
   "scrollToTop": "Scroll to top",
   "@scrollToTop": {},
   "search": "Search",

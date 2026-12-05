@@ -29,6 +29,7 @@ import 'package:paperless_mobile/generated/l10n/app_localizations.dart';
 import 'package:paperless_mobile/helpers/connectivity_aware_action_wrapper.dart';
 import 'package:paperless_mobile/helpers/message_helpers.dart';
 import 'package:paperless_mobile/helpers/permission_helpers.dart';
+import 'package:paperless_mobile/features/scanner/google_document_scanner.dart';
 import 'package:paperless_mobile/features/scanner/models/scan_result.dart';
 import 'package:paperless_mobile/features/scanner/paperless_mobile_document_scanner.dart';
 import 'package:paperless_mobile/routing/routes/scanner_route.dart';
@@ -54,17 +55,65 @@ class _ScannerPageState extends State<ScannerPage>
 
   final _scrollController = ScrollController();
 
+  final _googleDocumentScanner = GoogleDocumentScanner();
+  bool _isGoogleDocumentScannerAvailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _googleDocumentScanner.isAvailable().then((available) {
+      if (mounted && available) {
+        setState(() => _isGoogleDocumentScannerAvailable = true);
+      }
+    });
+  }
+
+  /// Opens the preferred scanner: the Google document scanner when available
+  /// (Play Store builds with Google Play services), otherwise the built-in one.
+  void _openPreferredScanner(BuildContext context) {
+    if (_isGoogleDocumentScannerAvailable) {
+      _openGoogleDocumentScanner(context);
+    } else {
+      _openDocumentScanner(context);
+    }
+  }
+
+  Widget _buildFloatingActionButtons(BuildContext context) {
+    if (!_isGoogleDocumentScannerAvailable) {
+      return FloatingActionButton(
+        heroTag: "fab_document_edit",
+        onPressed: () => _openDocumentScanner(context),
+        child: const Icon(Icons.add_a_photo_outlined),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        FloatingActionButton.small(
+          heroTag: "fab_document_edit_builtin",
+          tooltip: S.of(context)!.builtInDocumentScanner,
+          onPressed: () => _openDocumentScanner(context),
+          child: const Icon(Icons.add_a_photo_outlined),
+        ),
+        const SizedBox(height: 12),
+        FloatingActionButton(
+          heroTag: "fab_document_edit",
+          tooltip: S.of(context)!.googleDocumentScanner,
+          onPressed: () => _openGoogleDocumentScanner(context),
+          child: const Icon(Icons.document_scanner_outlined),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: true,
       child: Scaffold(
         drawer: const AppDrawer(),
-        floatingActionButton: FloatingActionButton(
-          heroTag: "fab_document_edit",
-          onPressed: () => _openDocumentScanner(context),
-          child: const Icon(Icons.add_a_photo_outlined),
-        ),
+        floatingActionButton: _buildFloatingActionButtons(context),
         body: NestedScrollView(
           floatHeaderSlivers: true,
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -250,6 +299,30 @@ class _ScannerPageState extends State<ScannerPage>
     }
   }
 
+  /// Scans with the Google ML Kit document scanner and stores the result as a
+  /// new document scan. Falls back to the built-in scanner if it can't start.
+  void _openGoogleDocumentScanner(BuildContext context) async {
+    final cubit = context.read<DocumentScannerCubit>();
+    final List<String>? imagePaths;
+    try {
+      imagePaths = await _googleDocumentScanner.scan();
+    } on GoogleDocumentScannerUnavailableException catch (e) {
+      debugPrint(e.toString());
+      if (!context.mounted) return;
+      showSnackBar(context, S.of(context)!.googleDocumentScannerUnavailable);
+      _openDocumentScanner(context);
+      return;
+    }
+    if (imagePaths == null) return;
+
+    final documentScan = await cubit.createDocumentScan(persist: false);
+    final pages = await importGoogleScannedPages(
+      imagePaths,
+      documentScan.directory,
+    );
+    await cubit.persistDocumentScan(documentScan.copyWith(pages: pages));
+  }
+
   void _openExistingDocumentScanner(
     BuildContext context,
     DocumentScan documentScan,
@@ -412,7 +485,7 @@ class _ScannerPageState extends State<ScannerPage>
             ),
             TextButton(
               child: Text(S.of(context)!.scanADocument),
-              onPressed: () => _openDocumentScanner(context),
+              onPressed: () => _openPreferredScanner(context),
             ),
             Text(S.of(context)!.or),
             ConnectivityAwareActionWrapper(

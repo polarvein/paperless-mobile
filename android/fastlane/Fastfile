@@ -25,7 +25,8 @@ platform :android do |options|
   lane :publish_in_play_store do |options|
     release_status = (options[:is_draft] ? "draft" : "completed")
     track = (options[:track])
-    sh "$FLUTTER_ROOT/flutter build appbundle -v"
+    # Play Store builds include the Google (ML Kit) document scanner.
+    sh "ORG_GRADLE_PROJECT_paperlessGms=true $FLUTTER_ROOT/flutter build appbundle -v"
     upload_to_play_store(
       track: track,
       release_status: release_status,
@@ -36,7 +37,8 @@ platform :android do |options|
   
   desc "Build the app"
   lane :build do |options|
-    sh "$FLUTTER_ROOT/flutter build appbundle -v"
+    # Play Store builds include the Google (ML Kit) document scanner.
+    sh "ORG_GRADLE_PROJECT_paperlessGms=true $FLUTTER_ROOT/flutter build appbundle -v"
   end
 
   desc "Promote track"

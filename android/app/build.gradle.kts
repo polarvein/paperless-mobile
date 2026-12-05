@@ -16,6 +16,16 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+// Opt-in Google Play services features (ML Kit document scanner), e.g. for
+// Play Store builds: pass -PpaperlessGms=true to Gradle or set the
+// ORG_GRADLE_PROJECT_paperlessGms=true environment variable.
+// Without it (the default, used for GitHub releases and F-Droid), the app
+// contains no Google Play services code.
+val gmsEnabled = (findProperty("paperlessGms") as String?).toBoolean()
+if (gmsEnabled) {
+    apply(from = "gms.gradle.kts")
+}
+
 android {
     namespace = "de.astubenbord.paperless_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -30,6 +40,12 @@ android {
 
     kotlinOptions {
         jvmTarget = JavaVersion.VERSION_11.toString()
+    }
+
+    sourceSets {
+        getByName("main") {
+            java.srcDir(if (gmsEnabled) "src/gms/kotlin" else "src/foss/kotlin")
+        }
     }
 
     dependenciesInfo {
