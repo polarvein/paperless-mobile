@@ -54,7 +54,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "de.astubenbord.paperless_mobile"
+        // Personal build: distinct id so it installs next to the official app.
+        applicationId = "de.astubenbord.paperless_mobile.mlkit"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
